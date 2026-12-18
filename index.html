@@ -37,7 +37,7 @@ button.sec{background:var(--panel);color:var(--txt);border:1px solid var(--line)
 .num{display:flex;align-items:center;gap:.5em;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.4em .8em;color:var(--txt)}.num input{width:4.2em;font:inherit;background:#0f1226;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:.3em}#qrcfg input{flex:1;min-width:0;font:inherit;background:#0f1226;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:.5em}#qrtxt{display:block;margin-top:.5vmin;font-size:min(1.2vw,2vh);word-break:break-all}
 #cv{display:none;min-height:100%;padding:16px;max-width:480px;margin:0 auto;text-align:center}
 #cv h1{font-size:1.4rem;margin:.4em 0}
-#cv img{width:100%;border-radius:14px;background:#fff;margin:8px 0}
+#card{margin:10px 0 16px}.cid{color:var(--mut);font-weight:700}.ch,.cg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cg{margin-top:6px}.ch span{padding:.45em 0;border-radius:10px;font-weight:900;font-size:1.5rem;color:#fff}.cc{aspect-ratio:1;border-radius:12px;background:#f4f6ff;color:#1b1f3a;border:3px solid #2b3a8f;font-size:1.8rem;font-weight:800;padding:0;-webkit-tap-highlight-color:transparent}.cc.m{background:var(--hit);color:#fff;border-color:var(--hit)}.cc.f{background:#ffe08a;font-size:1rem;color:#554}
 #cv p{color:var(--mut);margin:.4em 0 1em}
 body.mob #tv{display:none}body.mob #cv{display:block}
 @media (max-aspect-ratio:1/1){#tv{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:auto}}
@@ -70,9 +70,10 @@ body.mob #tv{display:none}body.mob #cv{display:block}
 
 <div id="cv">
   <h1>🎱 Tu cartón de bingo</h1>
-  <p>Mantén presionada la imagen y elige <b>Guardar imagen</b>.</p>
-  <img id="cimg" alt="Cartón de bingo">
-  <button id="newc">Generar otro cartón</button>
+  <p>Toca un número para marcarlo; vuelve a tocarlo para desmarcar.</p>
+  <div id="cid" class="cid"></div>
+  <div id="card"></div>
+  <button class="sec" id="clr">Limpiar marcas</button> <button id="newc">Generar otro cartón</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -83,7 +84,7 @@ function load(){try{return JSON.parse(localStorage.getItem('bingo_drawn')||'[]')
 function save(){try{localStorage.setItem('bingo_drawn',JSON.stringify(drawn))}catch(e){}}
 var drawn=load(),timer=null,voice=true;
 
-function route(){document.body.classList.toggle('mob',location.hash==='#carton');if(location.hash==='#carton')newCard()}
+function route(){document.body.classList.toggle('mob',location.hash==='#carton');if(location.hash==='#carton')loadCard()}
 window.addEventListener('hashchange',route);
 
 /* ---------- TV ---------- */
@@ -139,29 +140,39 @@ function makeQR(){
 
 /* ---------- Cartón (celular) ---------- */
 function pick(lo){var a=[];while(a.length<5){var n=lo+Math.floor(Math.random()*15);if(a.indexOf(n)<0)a.push(n)}return a}
-function newCard(){
-  var W=600,H=760,cv=document.createElement('canvas');cv.width=W;cv.height=H;
-  var x=cv.getContext('2d');
-  x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  x.fillStyle='#2b3a8f';x.fillRect(0,0,W,110);
-  var cols=['#e63946','#f4a300','#2a9d8f','#3a86ff','#8338ec'];
-  x.font='900 72px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
-  var cw=(W-40)/5;
-  for(var c=0;c<5;c++){x.fillStyle=cols[c];x.beginPath();x.arc(20+cw*c+cw/2,56,40,0,7);x.fill();x.fillStyle='#fff';x.font='900 46px system-ui,sans-serif';x.fillText(L[c],20+cw*c+cw/2,58)}
-  var cols5=[];for(var k=0;k<5;k++)cols5.push(pick(k*15+1));
-  for(var r=0;r<5;r++)for(var c2=0;c2<5;c2++){
-    var cx=20+cw*c2,cy=130+r*cw,free=(r===2&&c2===2);
-    x.fillStyle=free?'#ffe08a':'#f4f6ff';x.strokeStyle='#2b3a8f';x.lineWidth=3;
-    x.fillRect(cx+3,cy+3,cw-6,cw-6);x.strokeRect(cx+3,cy+3,cw-6,cw-6);
-    x.fillStyle='#1b1f3a';
-    if(free){x.font='800 26px system-ui,sans-serif';x.fillText('LIBRE',cx+cw/2,cy+cw/2)}
-    else{x.font='800 52px system-ui,sans-serif';x.fillText(cols5[c2][r],cx+cw/2,cy+cw/2+2)}
-  }
-  x.fillStyle='#667';x.font='600 22px system-ui,sans-serif';
-  x.fillText('Bingo Familiar · Cartón #'+(1000+Math.floor(Math.random()*9000)),W/2,H-24);
-  document.getElementById('cimg').src=cv.toDataURL('image/png');
+var CC=['#e63946','#f4a300','#2a9d8f','#3a86ff','#8338ec'],cardState=null;
+function saveCard(){try{localStorage.setItem('bingo_card',JSON.stringify(cardState))}catch(e){}}
+function loadCard(){
+  try{var t=localStorage.getItem('bingo_card');if(t){cardState=JSON.parse(t);if(cardState&&cardState.cols&&cardState.cols.length===5){renderCard();return}}}catch(e){}
+  newCard();
 }
-document.getElementById('newc').onclick=newCard;
+function newCard(){
+  var cols=[];for(var k=0;k<5;k++)cols.push(pick(k*15+1));
+  cardState={id:1000+Math.floor(Math.random()*9000),cols:cols,marks:{}};
+  saveCard();renderCard();
+}
+function renderCard(){
+  var el=document.getElementById('card');el.innerHTML='';
+  var h=document.createElement('div');h.className='ch';
+  L.forEach(function(l,i){var s=document.createElement('span');s.textContent=l;s.style.background=CC[i];h.appendChild(s)});
+  el.appendChild(h);
+  var g=document.createElement('div');g.className='cg';
+  for(var r=0;r<5;r++)for(var c=0;c<5;c++){
+    var free=(r===2&&c===2),n=free?0:cardState.cols[c][r];
+    var b=document.createElement('button');
+    b.className='cc'+(free?' f':(cardState.marks[n]?' m':''));
+    b.textContent=free?'LIBRE':n;
+    if(!free)(function(btn,num){btn.onclick=function(){
+      if(cardState.marks[num]){delete cardState.marks[num]}else{cardState.marks[num]=1}
+      btn.classList.toggle('m');saveCard();
+    }})(b,n);
+    g.appendChild(b);
+  }
+  el.appendChild(g);
+  document.getElementById('cid').textContent='Cartón #'+cardState.id;
+}
+document.getElementById('newc').onclick=function(){if(this.dataset.s!=='1'){var b=this;b.dataset.s='1';b.textContent='¿Seguro? Se pierde este cartón';setTimeout(function(){b.dataset.s='';b.textContent='Generar otro cartón'},3000);return}this.dataset.s='';this.textContent='Generar otro cartón';newCard()};
+document.getElementById('clr').onclick=function(){if(cardState){cardState.marks={};saveCard();renderCard()}};
 
 document.getElementById('qrb').onclick=function(){var c=document.getElementById('qrcfg');c.style.display=c.style.display==='none'?'flex':'none'};
 document.getElementById('qrok').onclick=function(){var v=document.getElementById('qrin').value.trim();try{localStorage.setItem('bingo_qr',v)}catch(e){}makeQR()};
