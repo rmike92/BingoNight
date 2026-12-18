@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Bingo Familiar</title>
+<meta name="claude:search" content="Bingo de 75 bolas para mostrar en la TV: bola actual grande, tablero con los números que ya salieron e historial. Incluye un código QR que abre en el celular un generador de cartones de bingo individuales para guardar como imagen. Tema oscuro, parecido a un tómbola o lotería.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0f1226;--panel:#1a1f3d;--line:#2d3466;--txt:#f4f5ff;--mut:#9aa1d4;--acc:#ffcc33;--hit:#ff4d6d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:.7em 1.1em;background:var(--acc);color:#222;font-weight:700}
+button.sec{background:var(--panel);color:var(--txt);border:1px solid var(--line)}
+#tv{display:grid;grid-template-columns:minmax(260px,32%) 1fr;gap:2vmin;height:100%;padding:2vmin}
+.left{display:flex;flex-direction:column;gap:2vmin;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:2vmin;padding:2vmin}
+.cur{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.ball{width:min(26vw,40vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 28%,#fff 0 18%,var(--acc) 19% 100%);color:#222;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1vmin 4vmin #0008}
+.ball small{font-size:min(4vw,6vh);font-weight:800;letter-spacing:.1em}
+.ball b{font-size:min(11vw,17vh);line-height:1}
+.hist{display:flex;gap:1vmin;justify-content:center;margin-top:2vmin}
+.hist span{width:min(5vw,8vh);aspect-ratio:1;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(2vw,3.4vh)}
+#histp{display:flex;align-items:center;gap:2vmin;padding:1.2vmin 2vmin;margin-top:1vmin}#histp .t{color:var(--mut);font-size:min(2vw,3.2vh);font-weight:700}#histp .hist{margin:0}#histp .hist span{width:min(5.5vw,9vh);font-size:min(2.2vw,3.6vh)}
+.count{color:var(--mut);margin-top:1.5vmin;font-size:min(1.8vw,3vh)}
+.qr{display:flex;gap:2vmin;align-items:center}
+#qrbox{background:#fff;padding:1vmin;border-radius:1.2vmin;line-height:0}
+#qrbox img,#qrbox canvas{width:min(11vw,16vh)!important;height:auto!important}
+.qr p{margin:0;font-size:min(1.7vw,2.8vh);color:var(--mut)}
+.qr p b{color:var(--txt);display:block;font-size:min(2.1vw,3.4vh)}
+.ctrl{display:flex;gap:1vmin;flex-wrap:wrap}
+.right{display:flex;flex-direction:column;justify-content:center;gap:1.2vmin;min-height:0}
+.row{display:grid;grid-template-columns:7vmin repeat(15,1fr);gap:.8vmin;align-items:center}
+.row .l{font-weight:900;font-size:min(3vw,5vh);color:var(--acc);text-align:center}
+.cell{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#151a34;color:#4a528f;font-weight:700;font-size:min(1.9vw,3.3vh);border:1px solid #232a55}
+.cell.on{background:var(--hit);color:#fff;border-color:var(--hit)}
+.cell.last{background:var(--acc);color:#222;box-shadow:0 0 0 .5vmin #fff8}
+.num{display:flex;align-items:center;gap:.5em;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:.4em .8em;color:var(--txt)}.num input{width:4.2em;font:inherit;background:#0f1226;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:.3em}#qrcfg input{flex:1;min-width:0;font:inherit;background:#0f1226;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:.5em}#qrtxt{display:block;margin-top:.5vmin;font-size:min(1.2vw,2vh);word-break:break-all}
+#cv{display:none;min-height:100%;padding:16px;max-width:480px;margin:0 auto;text-align:center}
+#cv h1{font-size:1.4rem;margin:.4em 0}
+#cv img{width:100%;border-radius:14px;background:#fff;margin:8px 0}
+#cv p{color:var(--mut);margin:.4em 0 1em}
+body.mob #tv{display:none}body.mob #cv{display:block}
+@media (max-aspect-ratio:1/1){#tv{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:auto}}
+</style>
+</head>
+<body>
+<div id="tv">
+  <div class="left">
+    <div class="panel cur">
+      <div class="ball"><small id="bl">—</small><b id="bn">?</b></div>
+      
+      <div class="count" id="count">0 de 75</div>
+    </div>
+    <div class="panel qr">
+      <div id="qrbox"></div>
+      <p><b>¡Escanea y juega!</b>Descarga tu cartón en el celular<small id="qrtxt"></small></p>
+    </div>
+    <div class="panel" id="qrcfg" style="display:none;gap:1vmin"><input id="qrin" placeholder="Pega aquí el enlace que abren tus invitados"><button id="qrok">Aplicar</button></div>
+    <div class="ctrl">
+      <button id="next">Sacar número</button>
+      <button class="sec" id="auto">Auto: apagado</button>
+      <button class="sec" id="voz">Voz: sí</button>
+      <label class="num">Segundos <input id="secs" type="number" min="2" max="300" value="8"></label>
+      <button class="sec" id="qrb">Enlace QR</button>
+      <button class="sec" id="reset">Reiniciar</button>
+    </div>
+  </div>
+  <div class="right" id="board"><div class="panel" id="histp"><span class="t">Últimos 5</span><div class="hist" id="hist"></div></div></div>
+</div>
+
+<div id="cv">
+  <h1>🎱 Tu cartón de bingo</h1>
+  <p>Mantén presionada la imagen y elige <b>Guardar imagen</b>.</p>
+  <img id="cimg" alt="Cartón de bingo">
+  <button id="newc">Generar otro cartón</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var L=['B','I','N','G','O'];
+function letter(n){return L[Math.floor((n-1)/15)]}
+function load(){try{return JSON.parse(localStorage.getItem('bingo_drawn')||'[]')}catch(e){return []}}
+function save(){try{localStorage.setItem('bingo_drawn',JSON.stringify(drawn))}catch(e){}}
+var drawn=load(),timer=null,voice=true;
+
+function route(){document.body.classList.toggle('mob',location.hash==='#carton');if(location.hash==='#carton')newCard()}
+window.addEventListener('hashchange',route);
+
+/* ---------- TV ---------- */
+var board=document.getElementById('board');
+for(var r=0;r<5;r++){
+  var row=document.createElement('div');row.className='row';
+  row.innerHTML='<div class="l">'+L[r]+'</div>';
+  for(var i=1;i<=15;i++){var n=r*15+i;var c=document.createElement('div');c.className='cell';c.id='c'+n;c.textContent=n;row.appendChild(c)}
+  board.insertBefore(row,document.getElementById('histp'));
+}
+function render(){
+  for(var n=1;n<=75;n++){var e=document.getElementById('c'+n);e.className='cell'+(drawn.indexOf(n)>-1?' on':'')}
+  var last=drawn[drawn.length-1];
+  if(last)document.getElementById('c'+last).className='cell last';
+  document.getElementById('bl').textContent=last?letter(last):'—';
+  document.getElementById('bn').textContent=last||'?';
+  document.getElementById('count').textContent=drawn.length+' de 75';
+  var h=document.getElementById('hist');h.innerHTML='';
+  drawn.slice(-6,-1).reverse().forEach(function(n){var s=document.createElement('span');s.textContent=letter(n)+n;h.appendChild(s)});
+}
+function say(n){
+  if(!voice||!window.speechSynthesis)return;
+  try{var u=new SpeechSynthesisUtterance(letter(n)+' '+n);u.lang='es-ES';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+function draw(){
+  if(drawn.length>=75){stopAuto();return}
+  var n;do{n=1+Math.floor(Math.random()*75)}while(drawn.indexOf(n)>-1);
+  drawn.push(n);save();render();say(n);
+}
+function stopAuto(){clearInterval(timer);timer=null;document.getElementById('auto').textContent='Auto: apagado'}
+document.getElementById('next').onclick=draw;
+function secs(){var v=parseInt(document.getElementById('secs').value,10);if(!(v>=2))v=2;if(v>300)v=300;return v}
+function startAuto(){clearInterval(timer);var s=secs();timer=setInterval(draw,s*1000);document.getElementById('auto').textContent='Auto: cada '+s+' s'}
+document.getElementById('auto').onclick=function(){if(timer){stopAuto()}else{startAuto();draw()}};
+document.getElementById('secs').onchange=function(){try{localStorage.setItem('bingo_secs',this.value)}catch(e){}if(timer)startAuto()};
+try{var sv=localStorage.getItem('bingo_secs');if(sv)document.getElementById('secs').value=sv}catch(e){}
+document.getElementById('voz').onclick=function(){voice=!voice;this.textContent='Voz: '+(voice?'sí':'no')};
+document.getElementById('reset').onclick=function(){
+  var b=this;
+  if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='¿Seguro? Toca de nuevo';setTimeout(function(){b.dataset.s='';b.textContent='Reiniciar'},3000);return}
+  b.dataset.s='';b.textContent='Reiniciar';stopAuto();drawn=[];save();render();
+};
+document.addEventListener('keydown',function(e){if(e.code==='Space'||e.code==='Enter'){e.preventDefault();draw()}});
+
+/* ---------- QR ---------- */
+function qrUrl(){var u='';try{u=localStorage.getItem('bingo_qr')||''}catch(e){}if(!u)u=location.href.split('#')[0];return u.split('#')[0]+'#carton'}
+function makeQR(){
+  var box=document.getElementById('qrbox');box.innerHTML='';var url=qrUrl();
+  try{new QRCode(box,{text:url,width:256,height:256,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M})}
+  catch(e){box.textContent=url}
+  document.getElementById('qrtxt').textContent=url.replace(/^https?:\/\//,'');
+}
+
+/* ---------- Cartón (celular) ---------- */
+function pick(lo){var a=[];while(a.length<5){var n=lo+Math.floor(Math.random()*15);if(a.indexOf(n)<0)a.push(n)}return a}
+function newCard(){
+  var W=600,H=760,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  var x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#2b3a8f';x.fillRect(0,0,W,110);
+  var cols=['#e63946','#f4a300','#2a9d8f','#3a86ff','#8338ec'];
+  x.font='900 72px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  var cw=(W-40)/5;
+  for(var c=0;c<5;c++){x.fillStyle=cols[c];x.beginPath();x.arc(20+cw*c+cw/2,56,40,0,7);x.fill();x.fillStyle='#fff';x.font='900 46px system-ui,sans-serif';x.fillText(L[c],20+cw*c+cw/2,58)}
+  var cols5=[];for(var k=0;k<5;k++)cols5.push(pick(k*15+1));
+  for(var r=0;r<5;r++)for(var c2=0;c2<5;c2++){
+    var cx=20+cw*c2,cy=130+r*cw,free=(r===2&&c2===2);
+    x.fillStyle=free?'#ffe08a':'#f4f6ff';x.strokeStyle='#2b3a8f';x.lineWidth=3;
+    x.fillRect(cx+3,cy+3,cw-6,cw-6);x.strokeRect(cx+3,cy+3,cw-6,cw-6);
+    x.fillStyle='#1b1f3a';
+    if(free){x.font='800 26px system-ui,sans-serif';x.fillText('LIBRE',cx+cw/2,cy+cw/2)}
+    else{x.font='800 52px system-ui,sans-serif';x.fillText(cols5[c2][r],cx+cw/2,cy+cw/2+2)}
+  }
+  x.fillStyle='#667';x.font='600 22px system-ui,sans-serif';
+  x.fillText('Bingo Familiar · Cartón #'+(1000+Math.floor(Math.random()*9000)),W/2,H-24);
+  document.getElementById('cimg').src=cv.toDataURL('image/png');
+}
+document.getElementById('newc').onclick=newCard;
+
+document.getElementById('qrb').onclick=function(){var c=document.getElementById('qrcfg');c.style.display=c.style.display==='none'?'flex':'none'};
+document.getElementById('qrok').onclick=function(){var v=document.getElementById('qrin').value.trim();try{localStorage.setItem('bingo_qr',v)}catch(e){}makeQR()};
+render();makeQR();route();
+</script>
+</body>
+</html>
